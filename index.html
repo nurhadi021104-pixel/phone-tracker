@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18"><title>Phone Tracker Live</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--line:#25334a;--muted:#9aabc4;--blue:#63a7ff;--green:#36d399}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142b4a 0,transparent 35%),var(--bg);color:#f4f7fc;font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:850px;margin:auto;padding:32px 18px 60px}.top{display:flex;align-items:center;gap:12px;margin-bottom:28px}.logo{width:46px;height:46px;border-radius:14px;background:#17365d;display:grid;place-items:center;font-size:23px}.eyebrow{color:var(--blue);font-size:12px;letter-spacing:2px;font-weight:800}.top h1{font-size:20px;margin:2px 0}.hero h2{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:10px 0}.hero p,.muted{color:var(--muted);line-height:1.6}.panel{background:linear-gradient(145deg,#121d30,#0e1726);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:22px;box-shadow:0 18px 50px #0004}.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}.dot{width:9px;height:9px;border-radius:50%;background:#8290a5}.dot.live{background:var(--green);box-shadow:0 0 14px var(--green)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button{border:0;border-radius:12px;padding:13px 18px;font-weight:750;font-size:14px;cursor:pointer}.primary{background:var(--blue);color:#071326}.secondary{background:#24334a;color:#f4f7fc}.danger{background:#402331;color:#ffc4d1}button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.metric{padding:15px;border:1px solid var(--line);border-radius:14px;background:#0b1422}.metric small{color:var(--muted);display:block;margin-bottom:6px}.metric strong{font-size:15px;overflow-wrap:anywhere}#map{height:310px;width:100%;border:0;border-radius:14px;background:#0a1422;margin-top:16px}.notice{font-size:13px;color:var(--muted);line-height:1.55;margin-top:16px}.notice strong{color:#dce9fa}.tag{display:inline-block;padding:5px 9px;border-radius:99px;background:#1b2c43;color:#a9ceff;font-size:12px;font-weight:700}@media(max-width:520px){main{padding-top:22px}.panel{padding:17px}.grid{grid-template-columns:1fr 1fr}#map{height:270px}}
+</style></head>
+<body><main>
+<header class="top"><div class="logo">⌖</div><div><div class="eyebrow">LOCATION SHARING</div><h1>Phone Tracker Live</h1></div><span class="tag" style="margin-left:auto">GPS consent-based</span></header>
+<section class="hero"><div class="eyebrow">YOUR LOCATION, YOUR CONTROL</div><h2>Bagikan lokasi<br>secara aman.</h2><p>Gunakan GPS perangkat ini setelah pemiliknya memberi izin. Pelacakan melalui nomor HP saja tidak dapat menampilkan lokasi GPS seseorang.</p></section>
+<section class="panel">
+<div class="status"><span id="dot" class="dot"></span><span id="status">Belum membagikan lokasi</span></div>
+<div class="actions"><button id="start" class="primary">Aktifkan GPS saya</button><button id="stop" class="danger" disabled>Berhenti</button></div>
+<div class="grid"><div class="metric"><small>Latitude</small><strong id="lat">—</strong></div><div class="metric"><small>Longitude</small><strong id="lon">—</strong></div><div class="metric"><small>Akurasi GPS</small><strong id="accuracy">—</strong></div><div class="metric"><small>Pembaruan terakhir</small><strong id="updated">—</strong></div></div>
+<iframe id="map" title="Peta lokasi perangkat" loading="lazy" src="about:blank"></iframe>
+<div class="actions"><button id="share" class="secondary" disabled>Salin tautan peta</button></div>
+<p class="notice"><strong>Privasi:</strong> Lokasi hanya diminta setelah tombol GPS ditekan dan izin browser diberikan. Tombol berhenti menghentikan pembaruan lokasi. Tautan peta yang disalin berisi titik lokasi saat itu, bukan pelacakan live lintas perangkat. Jangan bagikan tautan kepada orang yang tidak dipercaya.</p>
+</section>
+<p class="notice" style="text-align:center">Dibutuhkan koneksi internet dan izin lokasi browser. Untuk berbagi pembaruan live ke perangkat lain, aplikasi perlu backend/database dan persetujuan kedua pihak.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let watchId=null,last=null;
+function setStatus(t,live=false){$('status').textContent=t;$('dot').className=live?'dot live':'dot'}
+function update(pos){const {latitude,longitude,accuracy}=pos.coords;last={latitude,longitude};$('lat').textContent=latitude.toFixed(6);$('lon').textContent=longitude.toFixed(6);$('accuracy').textContent='± '+Math.round(accuracy)+' m';$('updated').textContent=new Date(pos.timestamp).toLocaleTimeString('id-ID');$('map').src='https://www.openstreetmap.org/export/embed.html?bbox='+(longitude-.01)+'%2C'+(latitude-.01)+'%2C'+(longitude+.01)+'%2C'+(latitude+.01)+'&layer=mapnik&marker='+latitude+'%2C'+longitude;$('share').disabled=false;setStatus('GPS aktif — lokasi diperbarui',true)}
+$('start').addEventListener('click',()=>{if(!('geolocation'in navigator)){setStatus('Browser tidak mendukung GPS');return}if(watchId!==null)return;setStatus('Meminta izin lokasi…');$('start').disabled=true;watchId=navigator.geolocation.watchPosition(update,e=>{setStatus(e.code===1?'Izin lokasi ditolak':e.code===2?'Lokasi tidak tersedia':'Permintaan lokasi melewati batas waktu');watchId=null;$('start').disabled=false},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});$('stop').disabled=false});
+$('stop').addEventListener('click',()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('start').disabled=false;$('stop').disabled=true;setStatus('Berbagi lokasi dihentikan')});
+$('share').addEventListener('click',async()=>{if(!last)return;const url='https://www.google.com/maps?q='+last.latitude+','+last.longitude;try{await navigator.clipboard.writeText(url);$('share').textContent='Tautan tersalin!';setTimeout(()=>$('share').textContent='Salin tautan peta',1800)}catch(e){window.prompt('Salin tautan ini:',url)}});
+</script></body></html>
